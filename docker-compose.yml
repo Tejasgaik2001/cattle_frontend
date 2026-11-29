@@ -8,13 +8,19 @@ services:
     container_name: cattle-frontend
     restart: unless-stopped
     ports:
-      - '5174:3000'
+      - "127.0.0.1:5174:3000"
+    env_file:
+      - .env
     environment:
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-    networks:
-      - default
-      - proxy
+      NODE_ENV: production
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:3000',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
-networks:
-  proxy:
-    external: true
