@@ -17,25 +17,27 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
+
           script: |
             set -e
 
             cd /opt/cattle_management/cattle_frontend
 
+            echo "Pulling latest code..."
             git fetch origin master
             git reset --hard origin/master
 
-            sudo -n docker compose config -q
+            echo "Deploying frontend..."
+            sudo -n /usr/local/bin/deploy-cattle frontend
 
-            sudo -n docker compose up -d --build --no-deps frontend
-
-            echo "Waiting for frontend..."
+            echo "Waiting for frontend health..."
 
             for i in $(seq 1 30); do
               if curl -fsS http://127.0.0.1:5174/login/ > /dev/null; then
                 echo "Frontend deployment successful!"
                 exit 0
               fi
+
               sleep 2
             done
 
