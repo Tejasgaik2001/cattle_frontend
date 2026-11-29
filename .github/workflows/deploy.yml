@@ -19,29 +19,26 @@ jobs:
           port: ${{ secrets.SSH_PORT || 22 }}
           script: |
             set -e
-            echo "Navigating to frontend project directory..."
+
             cd /opt/cattle_management/cattle_frontend
 
-            echo "Pulling latest code from origin/master..."
             git fetch origin master
             git reset --hard origin/master
 
-            echo "Validating Docker Compose configuration..."
-            docker compose config -q
+            sudo -n docker compose config -q
 
-            echo "Building and deploying only the frontend service..."
-            docker compose up -d --build --no-deps frontend
+            sudo -n docker compose up -d --build --no-deps frontend
 
-            echo "Waiting 5 seconds for service initialization..."
-            sleep 5
+            echo "Waiting for frontend..."
 
-            echo "Verifying cattle-frontend container is running..."
-            if [ "$(docker inspect -f '{{.State.Running}}' cattle-frontend 2>/dev/null)" != "true" ]; then
-              echo "Deployment failed: cattle-frontend container is not running."
-              exit 1
-            fi
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:5174/login/ > /dev/null; then
+                echo "Frontend deployment successful!"
+                exit 0
+              fi
+              sleep 2
+            done
 
-            echo "Verifying frontend URL health..."
-            curl -f -L --max-time 30 https://cattlefronted.tejasgaikwad.in/login/ > /dev/null
-
-            echo "Frontend deployment verified successfully! Service is active and responding."
+            echo "Frontend deployment failed!"
+            sudo -n docker logs --tail 100 cattle-frontend
+            exit 1
