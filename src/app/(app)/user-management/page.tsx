@@ -218,9 +218,9 @@ export default function UserManagementPage() {
                                 Add User
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="bg-card border-border">
+                        <DialogContent>
                             <DialogHeader>
-                                <DialogTitle className="text-foreground">Create New User</DialogTitle>
+                                <DialogTitle>Create New User</DialogTitle>
                             </DialogHeader>
                             <form onSubmit={handleCreateUser} className="space-y-4">
                                 <div>
@@ -509,9 +509,9 @@ export default function UserManagementPage() {
             )}
 
             <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-                <DialogContent className="bg-card border-border">
+                <DialogContent>
                     <DialogHeader>
-                        <DialogTitle className="text-foreground">Update User Role</DialogTitle>
+                        <DialogTitle>Update User Role</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4">
                         <div>
