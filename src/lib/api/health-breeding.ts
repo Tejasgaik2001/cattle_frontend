@@ -11,13 +11,28 @@ export interface HealthBreedingOverview {
 
 export interface HealthBreedingTask {
     id: string;
-    cowId: string;
-    cowTagId: string;
+    cowId: string | null;
+    cowTagId: string | null;
     cowName: string | null;
-    taskType: 'VACCINATION_DUE' | 'HEALTH_FOLLOWUP' | 'PREGNANCY_CHECK' | 'CALVING_EXPECTED' | 'BREEDING_RECOMMENDATION';
+    taskType: 'VACCINATION_DUE' | 'HEALTH_FOLLOWUP' | 'PREGNANCY_CHECK' | 'CALVING_EXPECTED' | 'BREEDING_RECOMMENDATION' | 'CUSTOM_REMINDER';
     dueDate: string;
+    dueTime?: string | null;
     urgency: 'high' | 'medium' | 'low';
     message: string;
+    isCustom?: boolean;
+    isCompleted?: boolean;
+    category?: string;
+    notes?: string | null;
+}
+
+export interface CreateReminderPayload {
+    title: string;
+    cowId?: string;
+    category?: 'VACCINATION' | 'HEALTH_CHECK' | 'BREEDING' | 'GENERAL';
+    dueDate: string;
+    dueTime?: string;
+    urgency?: 'high' | 'medium' | 'low';
+    notes?: string;
 }
 
 export interface CowHealthBreedingRow {
@@ -107,5 +122,17 @@ export const healthBreedingApi = {
 
     async createVaccinationRecord(payload: CreateVaccinationRecordPayload): Promise<void> {
         await api.post(`/health-breeding/vaccination-records`, payload);
+    },
+
+    async createReminder(payload: CreateReminderPayload): Promise<void> {
+        await api.post(`/health-breeding/reminders`, payload);
+    },
+
+    async completeReminder(id: string): Promise<void> {
+        await api.patch(`/health-breeding/reminders/${id}/complete`);
+    },
+
+    async deleteReminder(id: string): Promise<void> {
+        await api.delete(`/health-breeding/reminders/${id}`);
     },
 };

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { MainNav } from './MainNav';
 import { UserMenu } from './UserMenu';
 import { ThemeToggle } from '../theme/theme-toggle';
+import { NotificationBell } from './NotificationBell';
 import { LayoutDashboard, UsersRound, HeartPulse, Landmark, BarChart, Wallet, Shield, GitFork, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -86,8 +87,9 @@ export function AppShell({ children, user, onLogout }: AppShellProps) {
         <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200 transition-colors duration-300">
             {/* Desktop Sidebar */}
             <aside className="hidden md:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-4 shadow-sm fixed inset-y-0">
-                <div className="flex items-center justify-center h-16 border-b border-slate-200 dark:border-slate-800 mb-6 font-sans">
+                <div className="flex items-center justify-between h-16 border-b border-slate-200 dark:border-slate-800 mb-6 font-sans px-2">
                     <h1 className="text-xl font-black text-emerald-600 dark:text-emerald-400 tracking-tighter">MyCowFarm</h1>
+                    <NotificationBell />
                 </div>
                 <div className="flex-1 overflow-y-auto">
                     <MainNav navigationItems={fullNavigationItems} onNavigate={handleNavigate} />
@@ -159,6 +161,7 @@ export function AppShell({ children, user, onLogout }: AppShellProps) {
                         <h1 className="text-lg font-black text-emerald-600 dark:text-emerald-400 tracking-tighter">MyCowFarm</h1>
                     </div>
                     <div className="flex items-center gap-2">
+                        <NotificationBell />
                         <ThemeToggle />
                         <UserMenu user={user} isMobile={true} onLogout={onLogout} onNavigate={handleNavigate} />
                     </div>

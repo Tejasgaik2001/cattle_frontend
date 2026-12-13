@@ -3,7 +3,7 @@ import type { Person } from '@/app/(app)/financials/types';
 
 export interface CreatePersonDto {
     name: string;
-    role?: 'owner' | 'family' | 'worker';
+    role?: 'owner' | 'family' | 'worker' | 'external';
     notes?: string;
 }
 

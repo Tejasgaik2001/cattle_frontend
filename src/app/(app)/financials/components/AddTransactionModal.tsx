@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { X, PlusCircle, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
+import { X, PlusCircle, Loader2, TrendingUp, TrendingDown, UserPlus } from 'lucide-react';
 import { financialApi } from '@/lib/api/financial';
 import { peopleApi } from '@/lib/api/people';
 import { cowsApi } from '@/lib/api/cows';
@@ -32,6 +32,11 @@ export function AddTransactionModal({ open, onClose, onSuccess }: AddTransaction
     const [users, setUsers] = useState<User[]>([]);
     const [cows, setCows] = useState<{ id: string; tagId: string; name: string | null }[]>([]);
     const [isSaving, setIsSaving] = useState(false);
+    const [showAddPerson, setShowAddPerson] = useState(false);
+    const [newPersonName, setNewPersonName] = useState('');
+    const [newPersonRole, setNewPersonRole] = useState<'external' | 'family' | 'worker'>('external');
+    const [newPersonNotes, setNewPersonNotes] = useState('');
+    const [isAddingPerson, setIsAddingPerson] = useState(false);
 
     useEffect(() => {
         if (!open) return;
@@ -41,13 +46,36 @@ export function AddTransactionModal({ open, onClose, onSuccess }: AddTransaction
                 setUsers(u);
                 setCows(c);
                 setCategories(cats);
-                console.log('Users loaded:', u);
             })
             .catch((err) => {
                 console.error('Error loading data:', err);
             });
     }, [open]);
-    console.log("setusersUsers",users)
+
+    const handleAddThirdPartyPerson = async () => {
+        if (!newPersonName.trim()) {
+            toast.error('Please enter a person name');
+            return;
+        }
+        try {
+            setIsAddingPerson(true);
+            const created = await peopleApi.create({
+                name: newPersonName.trim(),
+                role: newPersonRole,
+                notes: newPersonNotes.trim() || undefined,
+            });
+            setPeople((prev) => [...prev, created]);
+            setPaidById(created.id);
+            setShowAddPerson(false);
+            setNewPersonName('');
+            setNewPersonNotes('');
+            toast.success(`${created.name} added & selected`);
+        } catch (err: any) {
+            toast.error(err.response?.data?.message || 'Failed to add person');
+        } finally {
+            setIsAddingPerson(false);
+        }
+    };
 
     const formatIndianCurrency = (value: string): string => {
         // Remove non-numeric characters
@@ -209,26 +237,91 @@ export function AddTransactionModal({ open, onClose, onSuccess }: AddTransaction
                         </div>
 
                         {isPaidPersonally && (
-                            <div className="animate-in fade-in slide-in-from-top-2 duration-200">
-                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5 ml-1">
-                                    {type === 'expense' ? 'Who paid for this?' : 'Who received this money?'}
-                                </label>
+                            <div className="animate-in fade-in slide-in-from-top-2 duration-200 space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">
+                                        {type === 'expense' ? 'Who paid for this?' : 'Who received this money?'}
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAddPerson((prev) => !prev)}
+                                        className="flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                                    >
+                                        <UserPlus className="h-3.5 w-3.5" />
+                                        {showAddPerson ? 'Cancel' : '+ Add Third-Party Person'}
+                                    </button>
+                                </div>
+
+                                {showAddPerson && (
+                                    <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-2">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Person name (e.g., Ramesh, Vet)"
+                                                value={newPersonName}
+                                                onChange={(e) => setNewPersonName(e.target.value)}
+                                                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                                            />
+                                            <select
+                                                value={newPersonRole}
+                                                onChange={(e) => setNewPersonRole(e.target.value as any)}
+                                                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                                            >
+                                                <option value="external">External / Third Party</option>
+                                                <option value="family">Family</option>
+                                                <option value="worker">Worker</option>
+                                            </select>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Phone or relation (optional)"
+                                                value={newPersonNotes}
+                                                onChange={(e) => setNewPersonNotes(e.target.value)}
+                                                className="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={handleAddThirdPartyPerson}
+                                                disabled={isAddingPerson || !newPersonName.trim()}
+                                                className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50 flex items-center gap-1"
+                                            >
+                                                {isAddingPerson ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                                                Save
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <select
                                     required={isPaidPersonally}
                                     value={paidById}
                                     onChange={(e) => setPaidById(e.target.value)}
                                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none text-sm">
-                                    <option value="">Select user...</option>
-                                    {users.map((u) => (
-                                        <option key={u.id} value={u.id}>
-                                            {u.name} ({u.globalRole.replace('_', ' ')})
-                                        </option>
-                                    ))}
+                                    <option value="">Select user or person...</option>
+                                    {users.length > 0 && (
+                                        <optgroup label="System Users">
+                                            {users.map((u) => (
+                                                <option key={u.id} value={u.id}>
+                                                    {u.name} ({u.globalRole.replace('_', ' ')})
+                                                </option>
+                                            ))}
+                                        </optgroup>
+                                    )}
+                                    {people.length > 0 && (
+                                        <optgroup label="Third-Party / Other People">
+                                            {people.map((p) => (
+                                                <option key={p.id} value={p.id}>
+                                                    {p.name} ({p.role === 'external' ? 'Third Party' : p.role})
+                                                </option>
+                                            ))}
+                                        </optgroup>
+                                    )}
                                 </select>
                                 <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-500 font-medium">
                                     {type === 'expense' 
                                         ? '* This will create a pending reimbursement owed to this person.'
-                                        : '* This will mark that this member owes this money to the business.'}
+                                        : '* This will mark that this person owes this money to the business.'}
                                 </p>
                             </div>
                         )}

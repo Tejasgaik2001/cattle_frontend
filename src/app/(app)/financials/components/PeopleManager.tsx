@@ -15,11 +15,12 @@ const roleColors: Record<string, string> = {
     owner: 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary',
     family: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
     worker: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+    external: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
 };
 
 export function PeopleManager({ people, onUpdate }: PeopleManagerProps) {
     const [name, setName] = useState('');
-    const [role, setRole] = useState<'owner' | 'family' | 'worker'>('worker');
+    const [role, setRole] = useState<'owner' | 'family' | 'worker' | 'external'>('external');
     const [isSaving, setIsSaving] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -75,6 +76,7 @@ export function PeopleManager({ people, onUpdate }: PeopleManagerProps) {
                         value={role}
                         onChange={(e) => setRole(e.target.value as any)}
                         className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        <option value="external">External / Third Party</option>
                         <option value="worker">Worker</option>
                         <option value="family">Family</option>
                         <option value="owner">Owner</option>

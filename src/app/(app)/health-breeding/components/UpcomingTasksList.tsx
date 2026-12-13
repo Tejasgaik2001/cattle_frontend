@@ -1,10 +1,15 @@
 import type { HealthBreedingTask } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertTriangle, Info, CheckCircle, ChevronRight, Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { AlertTriangle, Info, CheckCircle, ChevronRight, Calendar, Clock, Plus, Check, Trash2 } from 'lucide-react';
 
 interface UpcomingTasksListProps {
   tasks: HealthBreedingTask[];
   onViewTaskDetails?: (taskId: string, cowId: string) => void;
+  onAddReminder?: () => void;
+  onCompleteReminder?: (taskId: string) => void;
+  onDeleteReminder?: (taskId: string) => void;
 }
 
 const urgencyIcons = {
@@ -13,42 +18,152 @@ const urgencyIcons = {
   low: <CheckCircle className="h-5 w-5 text-emerald-500" />,
 };
 
-export function UpcomingTasksList({ tasks, onViewTaskDetails }: UpcomingTasksListProps) {
-  // Sort tasks by due date
-  const sortedTasks = tasks.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+export function UpcomingTasksList({
+  tasks,
+  onViewTaskDetails,
+  onAddReminder,
+  onCompleteReminder,
+  onDeleteReminder,
+}: UpcomingTasksListProps) {
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  const sortedTasks = [...tasks].sort((a, b) => {
+    const aKey = `${a.dueDate}T${a.dueTime || '23:59'}`;
+    const bKey = `${b.dueDate}T${b.dueTime || '23:59'}`;
+    return aKey.localeCompare(bKey);
+  });
 
   return (
     <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none overflow-hidden">
-      <CardHeader className="pb-4 bg-slate-50/30 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800">
-        <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">Upcoming Tasks</CardTitle>
+      <CardHeader className="pb-4 bg-slate-50/30 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 flex flex-row items-center justify-between gap-4">
+        <div>
+          <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">Upcoming Tasks & Reminders</CardTitle>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Automatic health/breeding schedules and your custom farm reminders
+          </p>
+        </div>
+        {onAddReminder && (
+          <Button
+            size="sm"
+            onClick={onAddReminder}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            Add Reminder
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="p-4">
         {sortedTasks.length === 0 ? (
-          <div className="text-center py-6">
-             <CheckCircle className="h-10 w-10 text-emerald-500/20 mx-auto mb-2" />
-             <p className="text-slate-500 dark:text-slate-400 font-medium">All caught up!</p>
+          <div className="text-center py-6 space-y-3">
+            <CheckCircle className="h-10 w-10 text-emerald-500/20 mx-auto" />
+            <p className="text-slate-500 dark:text-slate-400 font-medium">All caught up! No upcoming tasks.</p>
+            {onAddReminder && (
+              <Button variant="outline" size="sm" onClick={onAddReminder}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Schedule a Reminder
+              </Button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
-            {sortedTasks.map((task) => (
-              <div
-                key={task.id}
-                onClick={() => onViewTaskDetails?.(task.id, task.cowId)}
-                className="flex items-center p-4 rounded-2xl cursor-pointer transition-all bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800/50 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 group shadow-sm hover:shadow-md"
-              >
-                <div className="flex-shrink-0 mr-4 p-2 bg-slate-50 dark:bg-slate-900 rounded-xl group-hover:bg-white dark:group-hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-800">
-                  {urgencyIcons[task.urgency] || urgencyIcons.medium}
+            {sortedTasks.map((task) => {
+              const isOverdue = task.dueDate < todayStr;
+              const isDueToday = task.dueDate === todayStr;
+
+              return (
+                <div
+                  key={task.id}
+                  onClick={() => {
+                    if (task.cowId && onViewTaskDetails) {
+                      onViewTaskDetails(task.id, task.cowId);
+                    }
+                  }}
+                  className={`flex items-center p-4 rounded-2xl transition-all bg-white dark:bg-slate-950 border group shadow-sm ${
+                    task.cowId ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-emerald-500/50 hover:shadow-md' : ''
+                  } ${
+                    isOverdue
+                      ? 'border-red-200 dark:border-red-900/60'
+                      : isDueToday
+                      ? 'border-amber-200 dark:border-amber-900/60'
+                      : 'border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <div className="flex-shrink-0 mr-4 p-2 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+                    {urgencyIcons[task.urgency] || urgencyIcons.medium}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-bold text-slate-800 dark:text-slate-100 uppercase text-[11px] tracking-wider">
+                        {task.message}
+                      </p>
+                      {isOverdue && (
+                        <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Overdue</Badge>
+                      )}
+                      {isDueToday && (
+                        <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0">Today</Badge>
+                      )}
+                      {task.isCustom && task.category && (
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          {task.category.replace('_', ' ')}
+                        </Badge>
+                      )}
+                    </div>
+                    {task.notes && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{task.notes}</p>
+                    )}
+                    <div className="flex items-center gap-3 mt-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      <span className="flex items-center">
+                        <Calendar className="h-3 w-3 mr-1" />
+                        Due: {new Date(task.dueDate + 'T00:00:00').toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </span>
+                      {task.dueTime && (
+                        <span className="flex items-center text-emerald-600 dark:text-emerald-400">
+                          <Clock className="h-3 w-3 mr-1" />
+                          {task.dueTime}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 ml-2 shrink-0">
+                    {task.isCustom && onCompleteReminder && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Mark as completed"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onCompleteReminder(task.id);
+                        }}
+                        className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
+                      >
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {task.isCustom && onDeleteReminder && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Delete reminder"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteReminder(task.id);
+                        }}
+                        className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {task.cowId && (
+                      <ChevronRight className="h-5 w-5 text-slate-400 group-hover:translate-x-1 transition-transform" />
+                    )}
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="font-bold text-slate-800 dark:text-slate-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors uppercase text-[10px] tracking-widest">{task.message}</p>
-                  <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center mt-1">
-                    <Calendar className="h-3 w-3 mr-1.5" />
-                    Due: {new Date(task.dueDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}
-                  </p>
-                </div>
-                <ChevronRight className="h-5 w-5 text-slate-400 group-hover:translate-x-1 transition-transform" />
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </CardContent>

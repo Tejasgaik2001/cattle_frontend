@@ -7,6 +7,8 @@ import { CowHealthTable } from './components/CowHealthTable';
 import { CowDetailDrawer } from './components/CowDetailDrawer';
 import { AddHealthRecordModal } from './components/AddHealthRecordModal';
 import { AddBreedingEventModal } from './components/AddBreedingEventModal';
+import { AddReminderModal } from './components/AddReminderModal';
+import { toast } from 'sonner';
 import { healthBreedingApi } from '@/lib/api/health-breeding';
 import type { HealthBreedingOverview, HealthBreedingTask, CowHealthBreedingRow } from '@/lib/api/health-breeding';
 
@@ -22,6 +24,7 @@ export default function HealthBreedingPage() {
     const [drawerCow, setDrawerCow] = useState<CowHealthBreedingRow | null>(null);
     const [healthModalCow, setHealthModalCow] = useState<CowHealthBreedingRow | null>(null);
     const [breedingModalCow, setBreedingModalCow] = useState<CowHealthBreedingRow | null>(null);
+    const [showReminderModal, setShowReminderModal] = useState(false);
 
     const fetchOverviewAndTasks = useCallback(async () => {
         try {
@@ -72,6 +75,30 @@ export default function HealthBreedingPage() {
         setDrawerCow(null);     // Close drawer if open
         setBreedingModalCow(cow);
     }, []);
+
+    const handleCompleteReminder = useCallback(async (taskId: string) => {
+        try {
+            await healthBreedingApi.completeReminder(taskId);
+            toast.success('Reminder marked as done');
+            window.dispatchEvent(new Event('reminders:updated'));
+            fetchOverviewAndTasks();
+        } catch (err) {
+            console.error('Failed to complete reminder:', err);
+            toast.error('Failed to complete reminder');
+        }
+    }, [fetchOverviewAndTasks]);
+
+    const handleDeleteReminder = useCallback(async (taskId: string) => {
+        try {
+            await healthBreedingApi.deleteReminder(taskId);
+            toast.success('Reminder deleted');
+            window.dispatchEvent(new Event('reminders:updated'));
+            fetchOverviewAndTasks();
+        } catch (err) {
+            console.error('Failed to delete reminder:', err);
+            toast.error('Failed to delete reminder');
+        }
+    }, [fetchOverviewAndTasks]);
 
     if (!isLoadingOverview && error && !overview) {
         return (
@@ -136,6 +163,9 @@ export default function HealthBreedingPage() {
                     const cow = cows.find(c => c.id === cowId);
                     if (cow) setDrawerCow(cow);
                 }}
+                onAddReminder={() => setShowReminderModal(true)}
+                onCompleteReminder={handleCompleteReminder}
+                onDeleteReminder={handleDeleteReminder}
             />
 
             {/* Cow Detail Drawer */}
@@ -158,6 +188,14 @@ export default function HealthBreedingPage() {
                 cow={breedingModalCow}
                 onClose={() => setBreedingModalCow(null)}
                 onSuccess={handleFormSuccess}
+            />
+
+            {/* Add Reminder Modal */}
+            <AddReminderModal
+                open={showReminderModal}
+                onClose={() => setShowReminderModal(false)}
+                onSuccess={handleFormSuccess}
+                cows={cows}
             />
         </div>
     );

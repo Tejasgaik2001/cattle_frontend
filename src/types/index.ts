@@ -110,13 +110,18 @@ export interface HealthBreedingOverview {
 /** Represents an actionable item derived from CowEvents, representing an upcoming or overdue task. */
 export interface HealthBreedingTask {
     id: string;
-    cowId: string;
-    cowTagId: string;
+    cowId: string | null;
+    cowTagId: string | null;
     cowName: string | null;
-    taskType: 'VACCINATION_DUE' | 'HEALTH_FOLLOWUP' | 'PREGNANCY_CHECK' | 'CALVING_EXPECTED' | 'BREEDING_RECOMMENDATION'; // Strict enum of task types
+    taskType: 'VACCINATION_DUE' | 'HEALTH_FOLLOWUP' | 'PREGNANCY_CHECK' | 'CALVING_EXPECTED' | 'BREEDING_RECOMMENDATION' | 'CUSTOM_REMINDER';
     dueDate: string; // YYYY-MM-DD
-    urgency: 'high' | 'medium' | 'low'; // System-derived priority
-    message: string; // System-generated, human-readable summary
+    dueTime?: string | null; // HH:mm
+    urgency: 'high' | 'medium' | 'low';
+    message: string;
+    isCustom?: boolean;
+    isCompleted?: boolean;
+    category?: string;
+    notes?: string | null;
 }
 
 // =============================================================================

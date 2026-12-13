@@ -3,7 +3,7 @@
 // ============================================================
 
 export type TransactionType = 'income' | 'expense';
-export type PersonRole = 'owner' | 'family' | 'worker';
+export type PersonRole = 'owner' | 'family' | 'worker' | 'external';
 export type LoanType = 'simple' | 'compound';
 export type LoanStatus = 'active' | 'closed';
 
