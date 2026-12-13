@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { GoogleTranslateScript } from "@/components/translate/GoogleTranslate";
 import "./globals.css";
 
 const inter = Inter({
@@ -43,6 +44,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <GoogleTranslateScript />
           <InstallPrompt />
           <Toaster position="top-right" richColors closeButton />
         </ThemeProvider>

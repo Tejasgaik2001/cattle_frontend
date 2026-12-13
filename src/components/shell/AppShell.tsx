@@ -7,6 +7,7 @@ import { MainNav } from './MainNav';
 import { UserMenu } from './UserMenu';
 import { ThemeToggle } from '../theme/theme-toggle';
 import { NotificationBell } from './NotificationBell';
+import { LanguageToggle } from '../translate/GoogleTranslate';
 import { LayoutDashboard, UsersRound, HeartPulse, Landmark, BarChart, Wallet, Shield, GitFork, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -98,6 +99,7 @@ export function AppShell({ children, user, onLogout }: AppShellProps) {
                     <div className="flex-1 overflow-hidden">
                         <UserMenu user={user} onLogout={onLogout} onNavigate={handleNavigate} />
                     </div>
+                    <LanguageToggle />
                     <ThemeToggle />
                 </div>
             </aside>
@@ -140,6 +142,7 @@ export function AppShell({ children, user, onLogout }: AppShellProps) {
                     <div className="flex-1 overflow-hidden">
                         <UserMenu user={user} onLogout={onLogout} onNavigate={handleNavigate} />
                     </div>
+                    <LanguageToggle />
                     <ThemeToggle />
                 </div>
             </aside>
@@ -161,6 +164,7 @@ export function AppShell({ children, user, onLogout }: AppShellProps) {
                         <h1 className="text-lg font-black text-emerald-600 dark:text-emerald-400 tracking-tighter">MyCowFarm</h1>
                     </div>
                     <div className="flex items-center gap-2">
+                        <LanguageToggle />
                         <NotificationBell />
                         <ThemeToggle />
                         <UserMenu user={user} isMobile={true} onLogout={onLogout} onNavigate={handleNavigate} />

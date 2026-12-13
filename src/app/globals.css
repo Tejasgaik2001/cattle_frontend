@@ -19,4 +19,16 @@ input[type="number"] {
   appearance: textfield;
 }
 
+/* Hide Google Translate top banner and branding bar */
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf {
+  display: none !important;
+}
+
+body {
+  top: 0px !important;
+}
+
 
