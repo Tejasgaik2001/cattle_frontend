@@ -182,9 +182,8 @@ export function NotificationBell() {
                         <Bell className="h-5 w-5" />
                         {badgeCount > 0 && (
                             <span
-                                className={`absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center ${
-                                    dueCount > 0 ? 'bg-red-500' : 'bg-emerald-600'
-                                }`}
+                                className={`absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center ${dueCount > 0 ? 'bg-red-500' : 'bg-emerald-600'
+                                    }`}
                             >
                                 {badgeCount > 9 ? '9+' : badgeCount}
                             </span>
@@ -242,13 +241,12 @@ export function NotificationBell() {
                                         className="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer flex items-start gap-2.5 transition-colors"
                                     >
                                         <AlertTriangle
-                                            className={`h-4 w-4 mt-0.5 shrink-0 ${
-                                                isOverdue || task.urgency === 'high'
-                                                    ? 'text-red-500'
-                                                    : isDueToday
+                                            className={`h-4 w-4 mt-0.5 shrink-0 ${isOverdue || task.urgency === 'high'
+                                                ? 'text-red-500'
+                                                : isDueToday
                                                     ? 'text-amber-500'
                                                     : 'text-emerald-500'
-                                            }`}
+                                                }`}
                                         />
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-1.5 flex-wrap">

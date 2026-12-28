@@ -79,15 +79,13 @@ export function UpcomingTasksList({
                       onViewTaskDetails(task.id, task.cowId);
                     }
                   }}
-                  className={`flex items-center p-4 rounded-2xl transition-all bg-white dark:bg-slate-950 border group shadow-sm ${
-                    task.cowId ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-emerald-500/50 hover:shadow-md' : ''
-                  } ${
-                    isOverdue
+                  className={`flex items-center p-4 rounded-2xl transition-all bg-white dark:bg-slate-950 border group shadow-sm ${task.cowId ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-emerald-500/50 hover:shadow-md' : ''
+                    } ${isOverdue
                       ? 'border-red-200 dark:border-red-900/60'
                       : isDueToday
-                      ? 'border-amber-200 dark:border-amber-900/60'
-                      : 'border-slate-200 dark:border-slate-800'
-                  }`}
+                        ? 'border-amber-200 dark:border-amber-900/60'
+                        : 'border-slate-200 dark:border-slate-800'
+                    }`}
                 >
                   <div className="flex-shrink-0 mr-4 p-2 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
                     {urgencyIcons[task.urgency] || urgencyIcons.medium}

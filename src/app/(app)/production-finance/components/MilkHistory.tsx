@@ -61,14 +61,14 @@ export function MilkHistory({ lastUpdated, onSuccess }: MilkHistoryProps) {
   const fetchRecords = async (targetPage = page) => {
     try {
       setIsLoading(true);
-      const response = await milkRecordsApi.getMilkRecords({ 
-        limit, 
-        page: targetPage 
+      const response = await milkRecordsApi.getMilkRecords({
+        limit,
+        page: targetPage
       } as any);
-      
+
       const recordArray = Array.isArray(response) ? response : (response?.data || []);
       const totalCount = Array.isArray(response) ? response.length : (response?.total || 0);
-      
+
       setRecords(recordArray);
       setTotal(totalCount);
     } catch (error) {
@@ -114,59 +114,59 @@ export function MilkHistory({ lastUpdated, onSuccess }: MilkHistoryProps) {
   const groupedRecords = (Array.isArray(records) ? records : []).reduce((groups: Record<string, Record<string, any>>, record) => {
     const dateKey = typeof record.date === 'string' ? record.date.split('T')[0] : format(new Date(record.date), 'yyyy-MM-dd');
     const sessionKey = record.milkingTime;
-    
+
     if (!groups[dateKey]) {
       groups[dateKey] = { AM: null, PM: null };
     }
-    
+
     const current = groups[dateKey][sessionKey] || {
-        ids: [],
-        amount: 0,
-        pricePerLiter: 0,
-        fat: 0,
-        snf: 0,
-        dairyAmount: 0,
-        dairyPricePerLiter: 0,
-        dairyFat: 0,
-        dairySnf: 0,
-        isReconciled: true,
-        count: 0,
-        reconciledCount: 0,
-        milkingTime: sessionKey,
-        date: dateKey,
-        isBulk: false
+      ids: [],
+      amount: 0,
+      pricePerLiter: 0,
+      fat: 0,
+      snf: 0,
+      dairyAmount: 0,
+      dairyPricePerLiter: 0,
+      dairyFat: 0,
+      dairySnf: 0,
+      isReconciled: true,
+      count: 0,
+      reconciledCount: 0,
+      milkingTime: sessionKey,
+      date: dateKey,
+      isBulk: false
     };
 
     current.ids.push(record.id);
     current.amount += Number(record.amount || 0);
     current.dairyAmount += record.isReconciled ? Number(record.dairyAmount || 0) : 0;
-    
+
     if (record.isBulk) {
-        current.isBulk = true;
-        current.pricePerLiter = Number(record.pricePerLiter || 0);
-        current.fat = Number(record.fat || 0);
-        current.snf = Number(record.snf || 0);
-        current.dairyPricePerLiter = Number(record.dairyPricePerLiter || record.pricePerLiter || 0);
-        current.dairyFat = Number(record.dairyFat || 0);
-        current.dairySnf = Number(record.dairySnf || 0);
+      current.isBulk = true;
+      current.pricePerLiter = Number(record.pricePerLiter || 0);
+      current.fat = Number(record.fat || 0);
+      current.snf = Number(record.snf || 0);
+      current.dairyPricePerLiter = Number(record.dairyPricePerLiter || record.pricePerLiter || 0);
+      current.dairyFat = Number(record.dairyFat || 0);
+      current.dairySnf = Number(record.dairySnf || 0);
     } else if (!current.isBulk) {
-        const p = Number(record.pricePerLiter || 0);
-        const f = Number(record.fat || 0);
-        const s = Number(record.snf || 0);
-        
-        current.pricePerLiter = (current.pricePerLiter * current.count + p) / (current.count + 1);
-        current.fat = (current.fat * current.count + f) / (current.count + 1);
-        current.snf = (current.snf * current.count + s) / (current.count + 1);
-        
-        if (record.isReconciled) {
-            const dp = Number(record.dairyPricePerLiter || record.pricePerLiter || 0);
-            const df = Number(record.dairyFat || 0);
-            const ds = Number(record.dairySnf || 0);
-            
-            current.dairyPricePerLiter = (current.dairyPricePerLiter * current.reconciledCount + dp) / (current.reconciledCount + 1);
-            current.dairyFat = (current.dairyFat * current.reconciledCount + df) / (current.reconciledCount + 1);
-            current.dairySnf = (current.dairySnf * current.reconciledCount + ds) / (current.reconciledCount + 1);
-        }
+      const p = Number(record.pricePerLiter || 0);
+      const f = Number(record.fat || 0);
+      const s = Number(record.snf || 0);
+
+      current.pricePerLiter = (current.pricePerLiter * current.count + p) / (current.count + 1);
+      current.fat = (current.fat * current.count + f) / (current.count + 1);
+      current.snf = (current.snf * current.count + s) / (current.count + 1);
+
+      if (record.isReconciled) {
+        const dp = Number(record.dairyPricePerLiter || record.pricePerLiter || 0);
+        const df = Number(record.dairyFat || 0);
+        const ds = Number(record.dairySnf || 0);
+
+        current.dairyPricePerLiter = (current.dairyPricePerLiter * current.reconciledCount + dp) / (current.reconciledCount + 1);
+        current.dairyFat = (current.dairyFat * current.reconciledCount + df) / (current.reconciledCount + 1);
+        current.dairySnf = (current.dairySnf * current.reconciledCount + ds) / (current.reconciledCount + 1);
+      }
     }
 
     if (!record.isReconciled) current.isReconciled = false;
@@ -238,198 +238,198 @@ export function MilkHistory({ lastUpdated, onSuccess }: MilkHistoryProps) {
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-16">
                     <div className="flex flex-col items-center gap-2 text-slate-400">
-                        <AlertCircle className="h-8 w-8 opacity-20" />
-                        <p className="text-sm font-medium italic">No production history found.</p>
+                      <AlertCircle className="h-8 w-8 opacity-20" />
+                      <p className="text-sm font-medium italic">No production history found.</p>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 sortedDates.map((dateStr) => {
-                    const sessions = groupedRecords[dateStr];
-                    const daySessions = ['AM', 'PM'].map(time => sessions[time]).filter(Boolean);
+                  const sessions = groupedRecords[dateStr];
+                  const daySessions = ['AM', 'PM'].map(time => sessions[time]).filter(Boolean);
 
-                    return (
-                        <React.Fragment key={dateStr}>
-                            <TableRow className="bg-slate-50 dark:bg-slate-900/50 border-y border-slate-100 dark:border-slate-800">
-                                <TableCell colSpan={6} className="py-2.5 px-6">
-                                    <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em]">
-                                        📅 {format(parseISO(dateStr), 'EEEE, MMMM dd, yyyy')}
+                  return (
+                    <React.Fragment key={dateStr}>
+                      <TableRow className="bg-slate-50 dark:bg-slate-900/50 border-y border-slate-100 dark:border-slate-800">
+                        <TableCell colSpan={6} className="py-2.5 px-6">
+                          <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em]">
+                            📅 {format(parseISO(dateStr), 'EEEE, MMMM dd, yyyy')}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                      {daySessions.map((session) => {
+                        const isEditing = session.ids.some((id: string) => editingId === id);
+                        const finalAmount = session.isReconciled ? session.dairyAmount : session.amount;
+                        const finalPrice = session.isReconciled ? (session.dairyPricePerLiter || session.pricePerLiter) : session.pricePerLiter;
+                        const finalValue = (finalAmount || 0) * (finalPrice || 0);
+
+                        return (
+                          <TableRow key={`${dateStr}-${session.milkingTime}`} className={cn(
+                            "group transition-colors",
+                            session.isReconciled ? "bg-emerald-50/5" : "bg-transparent",
+                            "hover:bg-slate-50/80 dark:hover:bg-slate-900/30"
+                          )}>
+                            <TableCell className="py-4 pl-10">
+                              <div className="flex items-center gap-3">
+                                <div className={cn(
+                                  "w-1.5 h-8 rounded-full",
+                                  session.milkingTime === 'AM' ? "bg-amber-400" : "bg-indigo-500"
+                                )} />
+                                <div>
+                                  <p className="text-sm font-bold text-slate-900 dark:text-white">{session.milkingTime} Session</p>
+                                  <p className="text-[9px] font-black text-slate-400 uppercase">{session.count} Records Combined</p>
+                                </div>
+                              </div>
+                            </TableCell>
+
+                            <TableCell>
+                              <div className="flex items-center gap-1.5">
+                                <Badge variant="outline" className={cn(
+                                  "text-[9px] font-black uppercase",
+                                  session.isBulk ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-slate-50 text-slate-500 border-slate-100"
+                                )}>
+                                  {session.isBulk ? 'Bulk Entry' : 'Individual Records'}
+                                </Badge>
+                                {session.isReconciled && (
+                                  <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-100 text-[9px] font-black uppercase">Settled</Badge>
+                                )}
+                              </div>
+                            </TableCell>
+
+                            <TableCell className="text-center">
+                              <div className="flex flex-col items-center">
+                                <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{safeFixed(session.amount)} L</span>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="text-[10px] font-bold text-slate-400 tracking-tighter">Avg ₹{safeFixed(session.pricePerLiter)}/L</span>
+                                  <span className="text-[10px] font-black text-blue-500/80 px-1.5 rounded-md bg-blue-50 dark:bg-blue-900/10">F:{safeFixed(session.fat)} S:{safeFixed(session.snf)}</span>
+                                </div>
+                              </div>
+                            </TableCell>
+
+                            <TableCell className="text-center bg-amber-50/10 dark:bg-amber-900/5">
+                              {isEditing ? (
+                                <div className="flex flex-col gap-2 min-w-[200px] mx-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-900/50 shadow-xl scale-110 origin-center z-10 relative">
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-amber-600 uppercase flex items-center gap-1">
+                                        <Droplets className="h-2.5 w-2.5" /> Liters
+                                      </span>
+                                      <Input
+                                        className="h-8 text-xs font-bold px-2 focus-visible:ring-amber-500"
+                                        value={editValues.dairyAmount}
+                                        onChange={e => setEditValues({ ...editValues, dairyAmount: e.target.value })}
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-1">
+                                        ₹ Rate
+                                      </span>
+                                      <Input
+                                        className="h-8 text-xs font-bold px-2 focus-visible:ring-emerald-500"
+                                        value={editValues.dairyPricePerLiter}
+                                        onChange={e => setEditValues({ ...editValues, dairyPricePerLiter: e.target.value })}
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-blue-500 uppercase">Fat %</span>
+                                      <Input
+                                        className="h-8 text-xs font-bold px-2 focus-visible:ring-blue-500"
+                                        value={editValues.dairyFat}
+                                        onChange={e => setEditValues({ ...editValues, dairyFat: e.target.value })}
+                                      />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-black text-blue-500 uppercase">SNF %</span>
+                                      <Input
+                                        className="h-8 text-xs font-bold px-2 focus-visible:ring-blue-500"
+                                        value={editValues.dairySnf}
+                                        onChange={e => setEditValues({ ...editValues, dairySnf: e.target.value })}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-center">
+                                  {session.isReconciled ? (
+                                    <>
+                                      <span className="text-sm font-black text-amber-600 dark:text-amber-400">{safeFixed(session.dairyAmount)} L</span>
+                                      <div className="flex items-center gap-2 mt-0.5">
+                                        <span className="text-[10px] font-bold text-emerald-600 tracking-tighter">₹{safeFixed(session.dairyPricePerLiter || session.pricePerLiter)}/L</span>
+                                        <span className="text-[10px] font-black text-blue-600 bg-blue-100/50 dark:bg-blue-900/30 px-1.5 rounded-md">F:{safeFixed(session.dairyFat)} S:{safeFixed(session.snf)}</span>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="flex items-center gap-2 text-[10px] text-slate-500 font-black uppercase bg-slate-100 dark:bg-slate-800/50 px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700">
+                                      <Clock className="h-3 w-3 text-amber-500" />
+                                      Pending Dairy Receipt
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="text-right">
+                              <div className="flex flex-col items-end">
+                                <span className={cn(
+                                  "text-sm font-black tracking-tighter",
+                                  session.isReconciled ? "text-emerald-600" : "text-slate-400"
+                                )}>
+                                  ₹{finalValue.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                                </span>
+                                {session.isReconciled && (
+                                  <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest mt-0.5">Session Total</span>
+                                )}
+                              </div>
+                            </TableCell>
+
+                            <TableCell>
+                              <div className="flex items-center justify-end gap-1">
+                                {isEditing ? (
+                                  <>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 rounded-xl"
+                                      onClick={() => handleSave(editingId!)}
+                                    >
+                                      <Save className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-8 w-8 text-red-500 hover:bg-red-50 rounded-xl"
+                                      onClick={cancelEditing}
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant={session.isReconciled ? "ghost" : "outline"}
+                                    className={cn(
+                                      "h-8 gap-1.5 rounded-xl px-3 transition-all",
+                                      session.isReconciled
+                                        ? "text-slate-400 opacity-0 group-hover:opacity-100"
+                                        : "text-amber-600 border-amber-200 bg-amber-50 hover:bg-amber-100 opacity-100"
+                                    )}
+                                    onClick={() => startEditingSession(session)}
+                                  >
+                                    <Edit2 className="h-3.5 w-3.5" />
+                                    <span className="text-[10px] font-black uppercase">
+                                      {session.isReconciled ? 'Edit' : 'Confirm Receipt'}
                                     </span>
-                                </TableCell>
-                            </TableRow>
-                            {daySessions.map((session) => {
-                                const isEditing = session.ids.some((id: string) => editingId === id);
-                                const finalAmount = session.isReconciled ? session.dairyAmount : session.amount;
-                                const finalPrice = session.isReconciled ? (session.dairyPricePerLiter || session.pricePerLiter) : session.pricePerLiter;
-                                const finalValue = (finalAmount || 0) * (finalPrice || 0);
-
-                                return (
-                                    <TableRow key={`${dateStr}-${session.milkingTime}`} className={cn(
-                                        "group transition-colors",
-                                        session.isReconciled ? "bg-emerald-50/5" : "bg-transparent",
-                                        "hover:bg-slate-50/80 dark:hover:bg-slate-900/30"
-                                    )}>
-                                        <TableCell className="py-4 pl-10">
-                                            <div className="flex items-center gap-3">
-                                                <div className={cn(
-                                                    "w-1.5 h-8 rounded-full",
-                                                    session.milkingTime === 'AM' ? "bg-amber-400" : "bg-indigo-500"
-                                                )} />
-                                                <div>
-                                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{session.milkingTime} Session</p>
-                                                    <p className="text-[9px] font-black text-slate-400 uppercase">{session.count} Records Combined</p>
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        
-                                        <TableCell>
-                                            <div className="flex items-center gap-1.5">
-                                                <Badge variant="outline" className={cn(
-                                                    "text-[9px] font-black uppercase",
-                                                    session.isBulk ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-slate-50 text-slate-500 border-slate-100"
-                                                )}>
-                                                    {session.isBulk ? 'Bulk Entry' : 'Individual Records'}
-                                                </Badge>
-                                                {session.isReconciled && (
-                                                     <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-100 text-[9px] font-black uppercase">Settled</Badge>
-                                                )}
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell className="text-center">
-                                            <div className="flex flex-col items-center">
-                                                <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{safeFixed(session.amount)} L</span>
-                                                <div className="flex items-center gap-2 mt-0.5">
-                                                    <span className="text-[10px] font-bold text-slate-400 tracking-tighter">Avg ₹{safeFixed(session.pricePerLiter)}/L</span>
-                                                    <span className="text-[10px] font-black text-blue-500/80 px-1.5 rounded-md bg-blue-50 dark:bg-blue-900/10">F:{safeFixed(session.fat)} S:{safeFixed(session.snf)}</span>
-                                                </div>
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell className="text-center bg-amber-50/10 dark:bg-amber-900/5">
-                                            {isEditing ? (
-                                            <div className="flex flex-col gap-2 min-w-[200px] mx-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-900/50 shadow-xl scale-110 origin-center z-10 relative">
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    <div className="space-y-1">
-                                                        <span className="text-[9px] font-black text-amber-600 uppercase flex items-center gap-1">
-                                                            <Droplets className="h-2.5 w-2.5" /> Liters
-                                                        </span>
-                                                        <Input 
-                                                            className="h-8 text-xs font-bold px-2 focus-visible:ring-amber-500" 
-                                                            value={editValues.dairyAmount}
-                                                            onChange={e => setEditValues({...editValues, dairyAmount: e.target.value})}
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <span className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-1">
-                                                            ₹ Rate
-                                                        </span>
-                                                        <Input 
-                                                            className="h-8 text-xs font-bold px-2 focus-visible:ring-emerald-500" 
-                                                            value={editValues.dairyPricePerLiter}
-                                                            onChange={e => setEditValues({...editValues, dairyPricePerLiter: e.target.value})}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <div className="grid grid-cols-2 gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
-                                                    <div className="space-y-1">
-                                                        <span className="text-[9px] font-black text-blue-500 uppercase">Fat %</span>
-                                                        <Input 
-                                                            className="h-8 text-xs font-bold px-2 focus-visible:ring-blue-500" 
-                                                            value={editValues.dairyFat}
-                                                            onChange={e => setEditValues({...editValues, dairyFat: e.target.value})}
-                                                        />
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <span className="text-[9px] font-black text-blue-500 uppercase">SNF %</span>
-                                                        <Input 
-                                                            className="h-8 text-xs font-bold px-2 focus-visible:ring-blue-500" 
-                                                            value={editValues.dairySnf}
-                                                            onChange={e => setEditValues({...editValues, dairySnf: e.target.value})}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            ) : (
-                                            <div className="flex flex-col items-center">
-                                                {session.isReconciled ? (
-                                                <>
-                                                    <span className="text-sm font-black text-amber-600 dark:text-amber-400">{safeFixed(session.dairyAmount)} L</span>
-                                                    <div className="flex items-center gap-2 mt-0.5">
-                                                        <span className="text-[10px] font-bold text-emerald-600 tracking-tighter">₹{safeFixed(session.dairyPricePerLiter || session.pricePerLiter)}/L</span>
-                                                        <span className="text-[10px] font-black text-blue-600 bg-blue-100/50 dark:bg-blue-900/30 px-1.5 rounded-md">F:{safeFixed(session.dairyFat)} S:{safeFixed(session.snf)}</span>
-                                                    </div>
-                                                </>
-                                                ) : (
-                                                <div className="flex items-center gap-2 text-[10px] text-slate-500 font-black uppercase bg-slate-100 dark:bg-slate-800/50 px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700">
-                                                    <Clock className="h-3 w-3 text-amber-500" />
-                                                    Pending Dairy Receipt
-                                                </div>
-                                                )}
-                                            </div>
-                                            )}
-                                        </TableCell>
-
-                                        <TableCell className="text-right">
-                                            <div className="flex flex-col items-end">
-                                                <span className={cn(
-                                                    "text-sm font-black tracking-tighter",
-                                                    session.isReconciled ? "text-emerald-600" : "text-slate-400"
-                                                )}>
-                                                    ₹{finalValue.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                                                </span>
-                                                {session.isReconciled && (
-                                                    <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest mt-0.5">Session Total</span>
-                                                )}
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell>
-                                            <div className="flex items-center justify-end gap-1">
-                                            {isEditing ? (
-                                                <>
-                                                <Button 
-                                                    size="icon" 
-                                                    variant="ghost" 
-                                                    className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 rounded-xl"
-                                                    onClick={() => handleSave(editingId!)}
-                                                >
-                                                    <Save className="h-4 w-4" />
-                                                </Button>
-                                                <Button 
-                                                    size="icon" 
-                                                    variant="ghost" 
-                                                    className="h-8 w-8 text-red-500 hover:bg-red-50 rounded-xl"
-                                                    onClick={cancelEditing}
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                                </>
-                                            ) : (
-                                                <Button 
-                                                    size="sm" 
-                                                    variant={session.isReconciled ? "ghost" : "outline"} 
-                                                    className={cn(
-                                                        "h-8 gap-1.5 rounded-xl px-3 transition-all",
-                                                        session.isReconciled 
-                                                            ? "text-slate-400 opacity-0 group-hover:opacity-100" 
-                                                            : "text-amber-600 border-amber-200 bg-amber-50 hover:bg-amber-100 opacity-100"
-                                                    )}
-                                                    onClick={() => startEditingSession(session)}
-                                                >
-                                                    <Edit2 className="h-3.5 w-3.5" />
-                                                    <span className="text-[10px] font-black uppercase">
-                                                        {session.isReconciled ? 'Edit' : 'Confirm Receipt'}
-                                                    </span>
-                                                </Button>
-                                            )}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })}
-                        </React.Fragment>
-                    );
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </React.Fragment>
+                  );
                 })
               )}
             </TableBody>
@@ -452,9 +452,9 @@ export function MilkHistory({ lastUpdated, onSuccess }: MilkHistoryProps) {
               Previous
             </Button>
             <div className="flex items-center gap-1 mx-2">
-                <span className="text-[10px] font-black text-emerald-600 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/20">{page}</span>
-                <span className="text-[10px] font-black text-slate-300">/</span>
-                <span className="text-[10px] font-black text-slate-400">{Math.ceil(total / limit)}</span>
+              <span className="text-[10px] font-black text-emerald-600 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/20">{page}</span>
+              <span className="text-[10px] font-black text-slate-300">/</span>
+              <span className="text-[10px] font-black text-slate-400">{Math.ceil(total / limit)}</span>
             </div>
             <Button
               variant="outline"
