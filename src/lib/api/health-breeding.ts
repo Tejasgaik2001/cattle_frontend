@@ -135,4 +135,12 @@ export const healthBreedingApi = {
     async deleteReminder(id: string): Promise<void> {
         await api.delete(`/health-breeding/reminders/${id}`);
     },
+
+    async dismissTasks(taskIds: string[]): Promise<void> {
+        await api.post(`/health-breeding/tasks/dismiss`, { taskIds });
+    },
+
+    async restoreTasks(): Promise<void> {
+        await api.post(`/health-breeding/tasks/restore`);
+    },
 };

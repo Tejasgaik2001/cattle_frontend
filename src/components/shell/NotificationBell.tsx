@@ -1,11 +1,19 @@
 "use client"
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Bell, Calendar, Clock, AlertTriangle, Plus, Check, Volume2 } from 'lucide-react';
+import { Bell, Calendar, Clock, AlertTriangle, Plus, Check, CheckCheck, Volume2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { healthBreedingApi } from '@/lib/api/health-breeding';
 import type { HealthBreedingTask } from '@/lib/api/health-breeding';
+import {
+    getDismissedTaskKeys,
+    getTaskDismissKey,
+    markTaskAsRead,
+    markAllTasksAsRead,
+    restoreAllDismissedTasks,
+    NOTIFICATIONS_UPDATED_EVENT,
+} from '@/lib/notifications-read';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -33,12 +41,16 @@ function getCurrentTimeStr(): string {
 export function NotificationBell() {
     const router = useRouter();
     const [tasks, setTasks] = useState<HealthBreedingTask[]>([]);
+    const [dismissedKeys, setDismissedKeys] = useState<string[]>([]);
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [notifPermission, setNotifPermission] = useState<string>('default');
 
     useEffect(() => {
-        if (typeof window !== 'undefined' && 'Notification' in window) {
-            setNotifPermission(Notification.permission);
+        if (typeof window !== 'undefined') {
+            if ('Notification' in window) {
+                setNotifPermission(Notification.permission);
+            }
+            setDismissedKeys(getDismissedTaskKeys());
         }
     }, []);
 
@@ -47,6 +59,7 @@ export function NotificationBell() {
         const todayStr = getTodayStr();
         const nowTimeStr = getCurrentTimeStr();
         const storageKey = `mycowfarm_notified_${todayStr}`;
+        const currentDismissed = getDismissedTaskKeys();
 
         let notifiedIds: string[] = [];
         try {
@@ -58,6 +71,10 @@ export function NotificationBell() {
         let updated = false;
 
         for (const task of taskList) {
+            if (currentDismissed.includes(getTaskDismissKey(task))) {
+                continue;
+            }
+
             const isOverdue = task.dueDate < todayStr;
             const isDueToday = task.dueDate === todayStr;
             const timeReached = !task.dueTime || nowTimeStr >= task.dueTime;
@@ -70,7 +87,8 @@ export function NotificationBell() {
                 updated = true;
 
                 const prefix = isOverdue ? 'Overdue Task' : task.dueTime ? `Reminder (${task.dueTime})` : 'Due Today';
-                const description = `${prefix}: ${task.message}`;
+                const cowSuffix = task.cowTagId ? ` [${task.cowTagId}]` : '';
+                const description = `${prefix}: ${task.message}${cowSuffix}`;
 
                 if (task.urgency === 'high' || isOverdue) {
                     toast.warning(description, {
@@ -131,13 +149,19 @@ export function NotificationBell() {
             });
         }, 30_000);
 
-        const handleUpdated = () => fetchTasks();
-        window.addEventListener('reminders:updated', handleUpdated);
+        const handleRemindersUpdated = () => fetchTasks();
+        const handleNotificationsUpdated = () => {
+            setDismissedKeys(getDismissedTaskKeys());
+        };
+
+        window.addEventListener('reminders:updated', handleRemindersUpdated);
+        window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated);
 
         return () => {
             clearInterval(pollInterval);
             clearInterval(timeCheckInterval);
-            window.removeEventListener('reminders:updated', handleUpdated);
+            window.removeEventListener('reminders:updated', handleRemindersUpdated);
+            window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated);
         };
     }, [fetchTasks, checkAndFirePopups]);
 
@@ -155,20 +179,38 @@ export function NotificationBell() {
         }
     };
 
-    const handleComplete = async (e: React.MouseEvent, taskId: string) => {
+    const handleMarkAsRead = async (e: React.MouseEvent, task: HealthBreedingTask) => {
         e.stopPropagation();
-        try {
-            await healthBreedingApi.completeReminder(taskId);
-            toast.success('Reminder completed');
-            fetchTasks();
-        } catch {
-            toast.error('Failed to complete reminder');
+        const updated = markTaskAsRead(task);
+        setDismissedKeys(updated);
+
+        if (task.isCustom) {
+            try {
+                await healthBreedingApi.completeReminder(task.id);
+                fetchTasks();
+            } catch {
+                // Already dismissed locally
+            }
         }
+        toast.success('Marked as read');
+    };
+
+    const handleClearAll = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        const updated = markAllTasksAsRead(tasks);
+        setDismissedKeys(updated);
+        toast.success('All notifications cleared');
+    };
+
+    const handleRestoreNotifications = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setDismissedKeys(restoreAllDismissedTasks());
     };
 
     const todayStr = getTodayStr();
-    const dueCount = tasks.filter(t => t.dueDate <= todayStr).length;
-    const badgeCount = dueCount > 0 ? dueCount : tasks.length;
+    const visibleTasks = tasks.filter((t) => !dismissedKeys.includes(getTaskDismissKey(t)));
+    const dueCount = visibleTasks.filter((t) => t.dueDate <= todayStr).length;
+    const badgeCount = dueCount > 0 ? dueCount : visibleTasks.length;
 
     return (
         <>
@@ -190,22 +232,36 @@ export function NotificationBell() {
                         )}
                     </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-80 p-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
-                        <div>
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Upcoming Tasks</h3>
+                <DropdownMenuContent align="end" sideOffset={8} className="w-80 max-w-[92vw] p-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl">
+                    <div className="flex flex-wrap items-center justify-between px-3.5 py-3 border-b border-slate-100 dark:border-slate-800 gap-2">
+                        <div className="min-w-0">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">Upcoming Tasks</h3>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {dueCount > 0 ? `${dueCount} due or overdue` : `${tasks.length} scheduled`}
+                                {dueCount > 0 ? `${dueCount} due or overdue` : `${visibleTasks.length} scheduled`}
                             </p>
                         </div>
-                        <Button
-                            size="sm"
-                            onClick={() => setIsAddOpen(true)}
-                            className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-                        >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            Add
-                        </Button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {visibleTasks.length > 0 && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleClearAll}
+                                    title="Mark all as read and clear"
+                                    className="h-7 px-2 text-[11px] font-semibold border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-red-600 hover:border-red-200 dark:hover:text-red-400"
+                                >
+                                    <CheckCheck className="h-3.5 w-3.5 mr-1" />
+                                    Clear All
+                                </Button>
+                            )}
+                            <Button
+                                size="sm"
+                                onClick={() => setIsAddOpen(true)}
+                                className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                            >
+                                <Plus className="h-3.5 w-3.5 mr-1" />
+                                Add
+                            </Button>
+                        </div>
                     </div>
 
                     {notifPermission === 'default' && (
@@ -225,12 +281,25 @@ export function NotificationBell() {
                     )}
 
                     <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                        {tasks.length === 0 ? (
-                            <div className="py-8 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-                                No upcoming tasks or reminders. Click <strong>Add</strong> to schedule one.
+                        {visibleTasks.length === 0 ? (
+                            <div className="py-8 px-4 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
+                                {tasks.length > 0 ? (
+                                    <>
+                                        <p>All notifications marked as read.</p>
+                                        <button
+                                            type="button"
+                                            onClick={handleRestoreNotifications}
+                                            className="text-emerald-600 dark:text-emerald-400 font-semibold underline hover:no-underline"
+                                        >
+                                            Show {tasks.length} cleared task{tasks.length === 1 ? '' : 's'}
+                                        </button>
+                                    </>
+                                ) : (
+                                    <p>No upcoming tasks or reminders. Click <strong>Add</strong> to schedule one.</p>
+                                )}
                             </div>
                         ) : (
-                            tasks.slice(0, 8).map((task) => {
+                            visibleTasks.slice(0, 8).map((task) => {
                                 const isOverdue = task.dueDate < todayStr;
                                 const isDueToday = task.dueDate === todayStr;
 
@@ -253,6 +322,11 @@ export function NotificationBell() {
                                                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">
                                                     {task.message}
                                                 </p>
+                                                {task.cowTagId && (
+                                                    <Badge variant="outline" className="text-[9px] px-1 py-0">
+                                                        {task.cowTagId}
+                                                    </Badge>
+                                                )}
                                                 {isOverdue && (
                                                     <Badge variant="destructive" className="text-[9px] px-1 py-0">Overdue</Badge>
                                                 )}
@@ -273,16 +347,15 @@ export function NotificationBell() {
                                                 )}
                                             </div>
                                         </div>
-                                        {task.isCustom && (
-                                            <button
-                                                type="button"
-                                                title="Mark as done"
-                                                onClick={(e) => handleComplete(e, task.id)}
-                                                className="p-1 rounded text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
-                                            >
-                                                <Check className="h-3.5 w-3.5" />
-                                            </button>
-                                        )}
+                                        <button
+                                            type="button"
+                                            title="Mark as read"
+                                            onClick={(e) => handleMarkAsRead(e, task)}
+                                            className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-600 hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors shrink-0"
+                                            aria-label="Mark notification as read"
+                                        >
+                                            <Check className="h-3.5 w-3.5" />
+                                        </button>
                                     </div>
                                 );
                             })
